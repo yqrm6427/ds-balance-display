@@ -1,0 +1,22 @@
+{
+  "name": "ds-balance-display",
+  "version": "0.1.2",
+  "type": "module",
+  "license": "MIT",
+  "description": "DS余额显示：DeepSeek 官方余额、峰谷与火山方舟 Agent Plan 用量",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  }
+}

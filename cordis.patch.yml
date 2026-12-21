@@ -1,0 +1,4 @@
+- insert:
+    - id: ds-balance-display
+      name: ds-balance-display
+      config: {}
