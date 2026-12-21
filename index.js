@@ -106,69 +106,52 @@ export function apply(ctx) {
   }
   const ds = cached(deepseek, "余额查询失败，请检查网络和密钥");
   const volcano = cached(ark, "查询失败，请检查个人套餐与查询权限");
+  ctx.effect(() => ctx.webServer.register({
+    kind: "exact",
+    path: "/quota-stack/credentials",
+    async handler(req, res) {
+      const send = (code, value) => { res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }); res.end(JSON.stringify(value)); };
+      if (ctx.get("connection")?.requestRejection?.({ headers: req.headers }) !== undefined) return send(403, {});
+      if (req.method === "GET") return send(200, { configured: Boolean(savedAk && savedSk) });
+      if (req.method !== "POST") return send(405, {});
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      try {
+        const value = JSON.parse(body || "{}");
+        savedAk = String(value.ak || "").trim();
+        savedSk = String(value.sk || "").trim();
+        return send(200, { ok: true });
+      } catch { return send(400, { ok: false }); }
+    },
+  }), "quota-stack: credentials");
   ctx.effect(
     () =>
       ctx.webServer.register({
-          kind: "exact",
-          path: "/quota-stack/credentials",
-          async handler(req, res) {
-            const send = (code, value) => {
-              res.writeHead(code, {
-                "Content-Type": "application/json; charset=utf-8",
-                "Cache-Control": "no-store",
-              });
-              res.end(JSON.stringify(value));
-            };
-            if (
-              ctx.get("connection")?.requestRejection?.({ headers: req.headers }) !==
-              undefined
-            )
-              return send(403, {});
-            if (req.method === "GET")
-              return send(200, { configured: Boolean(savedAk && savedSk) });
-            if (req.method !== "POST") return send(405, {});
-            let body = "";
-            for await (const chunk of req) body += chunk;
-            try {
-              const value = JSON.parse(body || "{}");
-              savedAk = String(value.ak || "").trim();
-              savedSk = String(value.sk || "").trim();
-              return send(200, { ok: true });
-            } catch {
-              return send(400, { ok: false });
-            }
-          },
-        }),
-    "quota-stack: credentials",
-  );
-  ctx.effect(
-    () =>
-      ctx.webServer.register({
-          kind: "exact",
-          path: "/quota-stack/data",
-          async handler(req, res) {
-            const send = (code, value) => {
-              res.writeHead(code, {
-                "Content-Type": "application/json; charset=utf-8",
-                "Cache-Control": "no-store",
-              });
-              res.end(JSON.stringify(value));
-            };
-            if (req.method !== "GET") return send(405, {});
-            if (
-              ctx
-                .get("connection")
-                ?.requestRejection?.({ headers: req.headers }) !== undefined
-            )
-              return send(403, {});
-            const p = new URL(req.url, "http://localhost").searchParams;
-            const [d, a] = await Promise.all([
-              p.has("ds") ? ds() : null,
-              p.has("ark") ? volcano() : null,
-            ]);
-            send(200, { ds: d, ark: a, peak: isPeak(Date.now() / 1000) });
-          },
-        }),
+        kind: "exact",
+        path: "/quota-stack/data",
+        async handler(req, res) {
+          const send = (code, value) => {
+            res.writeHead(code, {
+              "Content-Type": "application/json; charset=utf-8",
+              "Cache-Control": "no-store",
+            });
+            res.end(JSON.stringify(value));
+          };
+          if (req.method !== "GET") return send(405, {});
+          if (
+            ctx
+              .get("connection")
+              ?.requestRejection?.({ headers: req.headers }) !== undefined
+          )
+            return send(403, {});
+          const p = new URL(req.url, "http://localhost").searchParams;
+          const [d, a] = await Promise.all([
+            p.has("ds") ? ds() : null,
+            p.has("ark") ? volcano() : null,
+          ]);
+          send(200, { ds: d, ark: a, peak: isPeak(Date.now() / 1000) });
+        },
+      }),
     "quota-stack: snapshot",
   );
 }

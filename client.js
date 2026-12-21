@@ -122,6 +122,7 @@ window.__ModuleLoader__.load({
     const css = `
 .qs1{position:fixed;right:18px;bottom:22px;z-index:10010;width:min(330px,calc(100vw - 36px));max-height:calc(100dvh - 44px);overflow:auto;pointer-events:auto;background:#f5f7fb;color:#1d2a43;border:1px solid #d9e0ec;border-radius:20px;box-shadow:0 12px 40px #11284922;font:13px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:left;padding:12px;box-sizing:border-box;color-scheme:light}
 .qs1 *{box-sizing:border-box}
+.qs1.small{width:auto;padding:4px}
 .qs1 button,.qs1 select,.qs1 input{font:inherit;color:inherit;cursor:pointer;pointer-events:auto}
 .qs1 button{padding:5px 8px;background:transparent;border:none;border-radius:9px;line-height:1.4}
 .qs1 button:hover{background:#dfe6f4}
@@ -183,14 +184,9 @@ window.__ModuleLoader__.load({
         : n.toLocaleString("zh-CN", { maximumFractionDigits: 4 });
     const remain = (ms) => {
       const sec = Math.max(0, Math.ceil(ms / 1000));
-      const d = Math.floor(sec / 86400),
-        h = Math.floor((sec % 86400) / 3600),
-        m = Math.floor((sec % 3600) / 60),
-        s = sec % 60;
-      if (d > 0)
-        return `${d}天${h}小时${String(m).padStart(2, "0")}分${String(s).padStart(2, "0")}秒`;
-      if (h > 0)
-        return `${h}小时${String(m).padStart(2, "0")}分${String(s).padStart(2, "0")}秒`;
+      const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+      if (d > 0) return `${d}天${h}小时${String(m).padStart(2, "0")}分${String(s).padStart(2, "0")}秒`;
+      if (h > 0) return `${h}小时${String(m).padStart(2, "0")}分${String(s).padStart(2, "0")}秒`;
       return `${m}分${String(s).padStart(2, "0")}秒`;
     };
     const date = (t) =>
@@ -210,138 +206,32 @@ window.__ModuleLoader__.load({
       }
     };
     function SettingsForm({ opt, save }) {
-      const [editingCredentials, setEditingCredentials] = useState(
-        !(opt.ak && opt.sk),
-      );
-      return h(
-        "form",
-        {
-          onSubmit: async (e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            const ak = editingCredentials
-              ? String(f.get("ak") || "").trim()
-              : opt.ak || "";
-            const sk = editingCredentials
-              ? String(f.get("sk") || "").trim()
-              : opt.sk || "";
-            if (editingCredentials) {
-              try {
-                await fetch("/quota-stack/credentials", {
-                  method: "POST",
-                  headers: { "content-type": "application/json" },
-                  body: JSON.stringify({ ak, sk }),
-                });
-              } catch {}
-            }
-            save({
-              ak,
-              sk,
-              interval: +f.get("interval"),
-              threshold: +f.get("threshold"),
-              low: +f.get("low"),
-              position: f.get("position"),
-              ballQuota: f.get("ballQuota"),
-              ballValue: f.get("ballValue"),
-            });
-          },
-        },
-        h(
-          "section",
-          null,
-          h(
-            "div",
-            { className: "line" },
-            h("b", null, "AK/SK设置"),
-            h(
-              "button",
-              {
-                type: "button",
-                onClick: () => setEditingCredentials(!editingCredentials),
-              },
-              editingCredentials ? "取消" : "修改",
-            ),
-          ),
-          editingCredentials
-            ? h(
-                R.Fragment,
-                null,
-                h("label", null, "Access Key ID", h("input", { name: "ak", type: "text", autoComplete: "off", placeholder: "AK", defaultValue: opt.ak || "" })),
-                h("label", null, "Secret Access Key", h("input", { name: "sk", type: "password", autoComplete: "new-password", placeholder: "SK", defaultValue: opt.sk || "" })),
-              )
-            : h("small", { className: "tip" }, "AK/SK 已保存到本机"),
-          h(
-            "label",
-            null,
-            "自动刷新",
-            h(
-              "select",
-              { name: "interval", defaultValue: opt.interval },
-              ...[0, 15, 30, 60, 120, 300, 600].map((v) =>
-                h("option", { key: v, value: v }, v ? v + " 秒" : "手动"),
-              ),
-            ),
-          ),
-          h(
-            "label",
-            null,
-            "火山预警 · 已用 %",
-            h(
-              "span",
-              { className: "remaining" },
-              h("input", { name: "threshold", type: "number", min: 1, max: 100, required: true, defaultValue: opt.threshold }),
-              h("b", null, "%"),
-            ),
-          ),
-          h(
-            "label",
-            null,
-            "DeepSeek余额预警",
-            h(
-              "span",
-              { className: "remaining" },
-              h("input", { name: "low", type: "number", min: 0, max: 1000000, step: 0.01, required: true, defaultValue: opt.low }),
-              h("b", null, "¥"),
-            ),
-          ),
-          h(
-            "label",
-            null,
-            "球是否固定",
-            h(
-              "select",
-              { name: "position", defaultValue: opt.position },
-              h("option", { value: "left" }, "左下角"),
-              h("option", { value: "right" }, "右下角"),
-              h("option", { value: "free" }, "随意移动"),
-            ),
-          ),
-          h(
-            "label",
-            null,
-            "圆球显示火山限额",
-            h(
-              "select",
-              { name: "ballQuota", defaultValue: opt.ballQuota },
-              h("option", { value: "5h" }, "5小时"),
-              h("option", { value: "7d" }, "7天"),
-              h("option", { value: "month" }, "月"),
-            ),
-          ),
-          h(
-            "label",
-            null,
-            "圆球显示 DeepSeek",
-            h(
-              "select",
-              { name: "ballValue", defaultValue: opt.ballValue },
-              h("option", { value: "balance" }, "剩余额度"),
-              h("option", { value: "today" }, "今天已用额度"),
-            ),
-          ),
-          h("button", { className: "save", type: "submit" }, "保存设置"),
-        ),
-      );
+      const [editingCredentials, setEditingCredentials] = useState(!(opt.ak && opt.sk));
+      return h("form", { onSubmit: async (e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        const ak = editingCredentials ? String(f.get("ak") || "").trim() : (opt.ak || "");
+        const sk = editingCredentials ? String(f.get("sk") || "").trim() : (opt.sk || "");
+        if (editingCredentials) {
+          try { await fetch("/quota-stack/credentials", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ak, sk }) }); } catch {}
+        }
+        save({ ak, sk, interval: +f.get("interval"), threshold: +f.get("threshold"), low: +f.get("low"), position: f.get("position"), ballQuota: f.get("ballQuota"), ballValue: f.get("ballValue") });
+      } }, h("section", null,
+        h("div", { className: "line" }, h("b", null, "AK/SK设置"), h("button", { type: "button", onClick: () => setEditingCredentials(!editingCredentials) }, editingCredentials ? "取消" : "修改")),
+        editingCredentials
+          ? h(R.Fragment, null,
+              h("label", null, "Access Key ID", h("input", { name: "ak", type: "text", autoComplete: "off", placeholder: "AK", defaultValue: opt.ak || "" })),
+              h("label", null, "Secret Access Key", h("input", { name: "sk", type: "password", autoComplete: "new-password", placeholder: "SK", defaultValue: opt.sk || "" }))
+            )
+          : h("small", { className: "tip" }, "AK/SK 已保存到本机"),
+        h("label", null, "自动刷新", h("select", { name: "interval", defaultValue: opt.interval }, ...[0, 15, 30, 60, 120, 300, 600].map((v) => h("option", { key: v, value: v }, v ? v + " 秒" : "手动")))),
+        h("label", null, "火山预警 · 已用 %", h("span", { className: "remaining" }, h("input", { name: "threshold", type: "number", min: 1, max: 100, required: true, defaultValue: opt.threshold }), h("b", null, "%"))),
+        h("label", null, "DeepSeek余额预警", h("span", { className: "remaining" }, h("input", { name: "low", type: "number", min: 0, max: 1000000, step: 0.01, required: true, defaultValue: opt.low }), h("b", null, "¥"))),
+        h("label", null, "球是否固定", h("select", { name: "position", defaultValue: opt.position }, h("option", { value: "left" }, "左下角"), h("option", { value: "right" }, "右下角"), h("option", { value: "free" }, "随意移动"))),
+        h("label", null, "圆球显示火山限额", h("select", { name: "ballQuota", defaultValue: opt.ballQuota }, h("option", { value: "5h" }, "5小时"), h("option", { value: "7d" }, "7天"), h("option", { value: "month" }, "月"))),
+        h("label", null, "圆球显示 DeepSeek", h("select", { name: "ballValue", defaultValue: opt.ballValue }, h("option", { value: "balance" }, "剩余额度"), h("option", { value: "today" }, "今天已用额度"))),
+        h("button", { className: "save", type: "submit" }, "保存设置")
+      ));
     }
     function panel() {
       const [opt, set] = useState(() => ({
@@ -368,49 +258,19 @@ window.__ModuleLoader__.load({
         if (opt.position !== "free" || event.button !== 0) return;
         if (event.target?.closest?.("button,input,select,textarea")) return;
         const rect = surface.getBoundingClientRect();
-        drag.current = {
-          id: event.pointerId,
-          x: event.clientX,
-          y: event.clientY,
-          left: rect.left,
-          top: rect.top,
-          moved: false,
-        };
+        drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top, moved: false };
         surface.setPointerCapture?.(event.pointerId);
       };
       const onSurfacePointerDown = (event) => beginDrag(event, event.currentTarget);
-      const onOrbPointerDown = (event) =>
-        beginDrag(event, event.currentTarget.parentElement);
+      const onOrbPointerDown = (event) => beginDrag(event, event.currentTarget.parentElement);
       const onPointerMove = (event) => {
         if (!drag.current || drag.current.id !== event.pointerId) return;
-        if (
-          Math.abs(event.clientX - drag.current.x) +
-            Math.abs(event.clientY - drag.current.y) >
-          4
-        ) {
-          drag.current.moved = true;
-          dragged.current = true;
-        }
-        const left = Math.max(
-          4,
-          Math.min(
-            window.innerWidth - 82,
-            drag.current.left + event.clientX - drag.current.x,
-          ),
-        );
-        const top = Math.max(
-          4,
-          Math.min(
-            window.innerHeight - 82,
-            drag.current.top + event.clientY - drag.current.y,
-          ),
-        );
+        if (Math.abs(event.clientX - drag.current.x) + Math.abs(event.clientY - drag.current.y) > 4) { drag.current.moved = true; dragged.current = true; }
+        const left = Math.max(4, Math.min(window.innerWidth - 82, drag.current.left + event.clientX - drag.current.x));
+        const top = Math.max(4, Math.min(window.innerHeight - 82, drag.current.top + event.clientY - drag.current.y));
         persist({ freePos: { left, top } });
       };
-      const onPointerUp = () => {
-        if (drag.current?.moved) dragged.current = true;
-        drag.current = null;
-      };
+      const onPointerUp = () => { if (drag.current?.moved) dragged.current = true; drag.current = null; };
       const source = opt.source === "ark" ? "ark" : "ds";
       function persist(values) {
         const next = { ...opt, ...values };
@@ -421,11 +281,7 @@ window.__ModuleLoader__.load({
       }
       useEffect(() => {
         if (!opt.ak && !opt.sk) return;
-        fetch("/quota-stack/credentials", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ ak: opt.ak || "", sk: opt.sk || "" }),
-        }).catch(() => {});
+        fetch("/quota-stack/credentials", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ak: opt.ak || "", sk: opt.sk || "" }) }).catch(() => {});
       }, [opt.ak, opt.sk]);
       useEffect(() => {
         if (opt.position !== "free") return;
@@ -442,7 +298,9 @@ window.__ModuleLoader__.load({
           controller = new AbortController();
           const timeout = setTimeout(() => controller.abort(), 18000);
           try {
-            const url = "/quota-stack/data?" + "ds=1&ark=1";
+            const url =
+              "/quota-stack/data?" +
+              "ds=1&ark=1";
             const res = await fetch(url, {
               signal: controller.signal,
               cache: "no-store",
@@ -554,7 +412,9 @@ window.__ModuleLoader__.load({
             el("span", "blue", "● 空闲 " + money(active ? d.valley : null)),
             el("span", "orange", "● 高峰 " + money(active ? d.peak : null)),
           ),
-          active && d.unknown > 0 ? note("上版未分类 " + money(d.unknown)) : null,
+          active && d.unknown > 0
+            ? note("上版未分类 " + money(d.unknown))
+            : null,
         ),
         el(
           "div",
@@ -565,10 +425,7 @@ window.__ModuleLoader__.load({
         note("高峰 09:00–12:00 · 14:00–18:00（工作日，北京时间）"),
       );
       const at = (source === "ark" ? a : d)?.at;
-      const refreshText =
-        at && opt.interval
-          ? "下次刷新约 " + remain(at + opt.interval * 1000 - now)
-          : "自动刷新已关闭";
+      const refreshText = at && opt.interval ? "下次刷新约 " + remain(at + opt.interval * 1000 - now) : "自动刷新已关闭";
       const ark = h(
         "section",
         { style: { "--accent": "#0caa94" } },
@@ -605,21 +462,12 @@ window.__ModuleLoader__.load({
                 },
               }),
             ),
-            el(
-              "small",
-              "tip reset",
-              b?.resetAt
-                ? b.resetAt > now
-                  ? "距重置 " + remain(b.resetAt - now)
-                  : "已到重置时间"
-                : "重置时间暂不可用",
-            ),
+            el("small", "tip reset", b?.resetAt ? (b.resetAt > now ? "距重置 " + remain(b.resetAt - now) : "已到重置时间") : "重置时间暂不可用"),
           );
         }),
         a?.error ? note(a.error) : null,
       );
-      const quotaIndex =
-        opt.ballQuota === "7d" ? 1 : opt.ballQuota === "month" ? 2 : 0;
+      const quotaIndex = opt.ballQuota === "7d" ? 1 : opt.ballQuota === "month" ? 2 : 0;
       const pct = a?.bars?.[quotaIndex]?.percent;
       const isArk = source === "ark";
       const tone =
@@ -650,30 +498,16 @@ window.__ModuleLoader__.load({
           className: "orb",
           style: { "--tone": tone },
           title: isArk
-            ? "火山 · " +
-              (opt.ballQuota === "7d"
-                ? "7天"
-                : opt.ballQuota === "month"
-                  ? "月"
-                  : "5小时") +
-              "已用 " +
-              ballText
+            ? "火山 · " + (opt.ballQuota === "7d" ? "7天" : opt.ballQuota === "month" ? "月" : "5小时") + "已用 " + ballText
             : source
-              ? "DeepSeek " +
-                (opt.ballValue === "today" ? "今天已用 " : "余额 ") +
-                money(dsBallAmount) +
-                (peak ? " · 高峰" : " · 空闲")
+              ? "DeepSeek " + (opt.ballValue === "today" ? "今天已用 " : "余额 ") + money(dsBallAmount) + (peak ? " · 高峰" : " · 空闲")
               : "打开设置",
           onPointerDown: onOrbPointerDown,
           onPointerMove,
           onPointerUp,
           onPointerCancel: onPointerUp,
           onClick: (event) => {
-            if (dragged.current) {
-              dragged.current = false;
-              event.preventDefault();
-              return;
-            }
+            if (dragged.current) { dragged.current = false; event.preventDefault(); return; }
             fold(false);
             toggle(!source);
           },
@@ -681,18 +515,7 @@ window.__ModuleLoader__.load({
         el(
           "span",
           "",
-          isArk
-            ? "火山 " +
-              (opt.ballQuota === "7d"
-                ? "7天"
-                : opt.ballQuota === "month"
-                  ? "月"
-                  : "5h")
-            : source
-              ? peak
-                ? "DS 高峰"
-                : "DS 空闲"
-              : "额度",
+          isArk ? "火山 " + (opt.ballQuota === "7d" ? "7天" : opt.ballQuota === "month" ? "月" : "5h") : source ? (peak ? "DS 高峰" : "DS 空闲") : "额度",
         ),
         h(
           "b",
@@ -733,17 +556,7 @@ window.__ModuleLoader__.load({
           onPointerMove,
           onPointerUp,
           onPointerCancel: onPointerUp,
-          style:
-            opt.position === "left"
-              ? { left: 286, right: "auto", bottom: 18 }
-              : opt.position === "free" && opt.freePos
-                ? {
-                    left: opt.freePos.left,
-                    top: opt.freePos.top,
-                    right: "auto",
-                    bottom: "auto",
-                  }
-                : { right: 18, bottom: 18 },
+          style: opt.position === "left" ? { left: 286, right: "auto", bottom: 18 } : opt.position === "free" && opt.freePos ? { left: opt.freePos.left, top: opt.freePos.top, right: "auto", bottom: "auto" } : { right: 18, bottom: 18 },
         },
         h("style", null, css),
         small
@@ -753,13 +566,10 @@ window.__ModuleLoader__.load({
               null,
               nav,
               edit
-                ? h( SettingsForm, {
-                    opt,
-                    save: (v) => {
-                      persist(v);
-                      toggle(false);
-                    },
-                  })
+                ? h(SettingsForm, { opt, save: (v) => {
+                    persist(v);
+                    toggle(false);
+                  } })
                 : h(
                     R.Fragment,
                     null,
@@ -771,9 +581,7 @@ window.__ModuleLoader__.load({
                         busy
                           ? "正在查询…"
                           : data.error ||
-                              (at
-                                ? "更新于 " + date(at) + " · " + refreshText
-                                : refreshText),
+                              (at ? "更新于 " + date(at) + " · " + refreshText : refreshText),
                       ),
                       btn(
                         "刷新 ↻",
